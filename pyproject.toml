@@ -1,0 +1,30 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+# Published as brick-instruments, imported as brick. The bare name may be
+# refused on PyPI -- brickpi3, brickbundles and BrickAgx all exist and PyPI
+# rejects confusingly similar names -- and decoupling the two costs nothing.
+name = "brick-instruments"
+version = "0.10.0"
+description = "Host drivers for the Brick modular instrument system"
+readme = "README.md"
+requires-python = ">=3.9"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+authors = [{ name = "Adam McCaughan", email = "amccaugh@gmail.com" }]
+keywords = ["instrument", "measurement", "cryogenic", "adc", "dac"]
+dependencies = ["pyserial"]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.urls]
+Source = "https://github.com/amccaugh/pcb-designs"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/brick"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

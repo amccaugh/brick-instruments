@@ -1,0 +1,10 @@
+# Build and environment output. uv drops a `.gitignore` containing `*` into
+# dist/ and .venv/ itself, but that only protects them while those exact
+# directories exist -- rebuild with anything else and the artifacts would be
+# committed. So say it here instead of relying on it.
+dist/
+build/
+*.egg-info/
+.venv/
+__pycache__/
+.pytest_cache/
