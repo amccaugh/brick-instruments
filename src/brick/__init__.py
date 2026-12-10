@@ -35,7 +35,7 @@ from .mainframe import Brick, Connection, _find_port, find_bricks
 from .modules import (ACResistanceBridge, BrickModule, DiodeReadout,
                       VoltageSource, UnknownType, Unprovisioned)
 
-__version__ = '0.10.0'
+__version__ = '1.0.0'
 
 __all__ = [
     'Brick', 'Connection', 'find_bricks',
