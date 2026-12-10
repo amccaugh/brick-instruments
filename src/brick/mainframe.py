@@ -30,6 +30,7 @@ instrument.
 """
 
 import ast
+import sys
 import time
 
 import serial
@@ -124,11 +125,75 @@ def find_bricks():
     found = []
     for ports in boards.values():
         port = _data_port(ports)
+        product = port.product or _windows_product(port)
         found.append({'port': port.device,
                       'serial_number': port.serial_number,
-                      'name': _name_from_product(port.product),
+                      'name': _name_from_product(product),
                       'manufacturer': port.manufacturer})
     return sorted(found, key=lambda entry: entry['port'])
+
+
+def _windows_product(port):
+    """The USB product string of a port's board, read from Windows, or None.
+
+    pyserial fills ``product`` on macOS and Linux but never on Windows,
+    where the COM port is a child interface (MI_00) of a USB composite
+    device and the product string lives on that parent, as its
+    DEVPKEY_Device_BusReportedDeviceDesc. The port's own copy of that
+    property is the *interface* string ('CircuitPython CDC2 control'), not
+    the name.
+
+    The parent's instance ID is USB\\VID_xxxx&PID_xxxx\\<serial>, because
+    Windows uses a device's USB serial number as its instance ID, so it
+    can be located directly without walking the device tree. A board with
+    no serial number gets a generated ID instead, and simply has no name
+    here -- which is what it had before this existed.
+    """
+    if sys.platform != 'win32' or not port.serial_number:
+        return None
+    try:
+        return _bus_reported_description(
+            f'USB\\VID_{port.vid:04X}&PID_{port.pid:04X}\\'
+            f'{port.serial_number}')
+    except OSError:
+        return None
+
+
+def _bus_reported_description(instance_id):
+    import ctypes
+    from ctypes import wintypes
+
+    class GUID(ctypes.Structure):
+        _fields_ = [('Data1', wintypes.DWORD), ('Data2', wintypes.WORD),
+                    ('Data3', wintypes.WORD), ('Data4', ctypes.c_ubyte * 8)]
+
+    class DEVPROPKEY(ctypes.Structure):
+        _fields_ = [('fmtid', GUID), ('pid', wintypes.ULONG)]
+
+    # DEVPKEY_Device_BusReportedDeviceDesc:
+    # {540b947e-8b40-45bc-a8a2-6a0b894cbda2}, 4
+    key = DEVPROPKEY(GUID(0x540B947E, 0x8B40, 0x45BC,
+                          (ctypes.c_ubyte * 8)(0xA8, 0xA2, 0x6A, 0x0B,
+                                               0x89, 0x4C, 0xBD, 0xA2)), 4)
+    CR_SUCCESS = 0
+    DEVPROP_TYPE_STRING = 0x12
+
+    cfgmgr32 = ctypes.WinDLL('cfgmgr32')
+    devinst = wintypes.DWORD()
+    if cfgmgr32.CM_Locate_DevNodeW(ctypes.byref(devinst),
+                                   ctypes.c_wchar_p(instance_id),
+                                   0) != CR_SUCCESS:
+        return None
+    prop_type = wintypes.ULONG()
+    buffer = ctypes.create_unicode_buffer(256)
+    size = wintypes.ULONG(ctypes.sizeof(buffer))
+    if cfgmgr32.CM_Get_DevNode_PropertyW(
+            devinst, ctypes.byref(key), ctypes.byref(prop_type),
+            buffer, ctypes.byref(size), 0) != CR_SUCCESS:
+        return None
+    if prop_type.value != DEVPROP_TYPE_STRING:
+        return None
+    return buffer.value or None
 
 
 def _data_port(ports):
