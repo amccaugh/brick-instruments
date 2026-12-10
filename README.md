@@ -1,7 +1,7 @@
 # brick-instruments
 
-Host drivers for the Brick modular instrument system: a Brick00 mainframe
-holding up to four daughter bricks, all behind one USB serial port.
+Host drivers for the Brick modular instrument system: a "mainframe"
+holding up 4 instruments, all behind one USB serial port.
 
 Published as `brick-instruments`, imported as `brick`.
 
