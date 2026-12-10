@@ -165,23 +165,6 @@ copy is kept honest by having the board compute the CRC over what actually
 landed and comparing it against the host's, so a divergence fails at write
 time instead of corrupting a record.
 
-## Renamed in 0.10.0
-
-The boards were given canonical names, and the package follows: one name
-for the board, the type it stores in its EEPROM, and the class.
-
-| 0.9.x | 0.10.0 |
-| --- | --- |
-| `IsolatedVoltageSource` | `VoltageSource` |
-| type `'VoltageSource04'` | `'VoltageSource'` |
-| type `'ACResistance'` | `'ACResistanceBridge'` |
-
-0.10.0 needs the firmware of the same date. A voltage source or bridge
-provisioned earlier shows as `UnknownType` until it is given its new type
-name once, with `brick.provision_slot(n, 'VoltageSource')` or
-`brick.provision_slot(n, 'ACResistanceBridge')`; calibration is untouched.
-Diode readouts need nothing.
-
 ## License
 
 Copyright (C) 2026 Adam McCaughan.
